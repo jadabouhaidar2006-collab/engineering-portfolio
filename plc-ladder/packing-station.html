@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Packing Station – Ladder Program</title>
+<style>
+  :root { --ink:#1d2430; --mute:#5b6576; --line:#d9dee6; --accent:#0a7f8c; --nc:#c2410c; --bg:#f6f7f9; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:16px/1.55 "Segoe UI", system-ui, sans-serif; }
+  main { max-width:980px; margin:0 auto; padding:40px 24px 80px; }
+  h1 { font-size:30px; margin:0 0 4px; }
+  .sub { color:var(--mute); margin:0 0 32px; }
+  h2 { font-size:20px; margin:40px 0 12px; border-bottom:2px solid var(--line); padding-bottom:6px; }
+  table { border-collapse:collapse; width:100%; background:#fff; font-size:14px; }
+  th, td { border:1px solid var(--line); padding:6px 10px; text-align:left; }
+  th { background:#eef1f5; }
+  code { font-family:Consolas, monospace; font-size:13px; background:#eef1f5; padding:1px 5px; border-radius:4px; }
+  ol li { margin-bottom:4px; }
+  .net { background:#fff; border:1px solid var(--line); border-radius:10px; padding:18px 20px; margin:18px 0; }
+  .net h3 { margin:0 0 4px; font-size:17px; }
+  .net h3 span { color:var(--accent); margin-right:8px; }
+  .eq { font-family:Consolas, monospace; color:var(--mute); font-size:13px; margin-bottom:8px; }
+  .net svg { display:block; max-width:100%; height:auto; }
+  .net p { margin:10px 0 0; }
+  .legend { font-size:13px; color:var(--mute); }
+  .note { background:#fff8e6; border-left:4px solid #e0a800; padding:10px 14px; border-radius:4px; }
+  @media print { body { background:#fff; } .net { break-inside:avoid; } }
+</style>
+</head>
+<body>
+<main>
+  <h1>Packing Station: Ladder Program</h1>
+  <p class="sub">8 networks · 1 internal memory bit (M0.0) · all 9 inputs and 8 outputs used</p>
+
+  <h2>I/O table</h2>
+  <table>
+    <tr><th>Input</th><th>Addr</th><th>Meaning</th><th>Output</th><th>Addr</th><th>Meaning</th></tr>
+    <tr><td>Product</td><td>I0.0</td><td>4 containers aligned</td><td>Motor</td><td>Q0.0</td><td>Infeed drive</td></tr>
+    <tr><td>Tray</td><td>I0.1</td><td>Tray row under head</td><td>Conveyer</td><td>Q0.1</td><td>Tray conveyor</td></tr>
+    <tr><td>C1B</td><td>I0.2</td><td>Carriage at pickup</td><td>Stopper</td><td>Q0.2</td><td>1 = retracts, lets containers pass</td></tr>
+    <tr><td>C1F</td><td>I0.3</td><td>Carriage at tray</td><td>C1</td><td>Q0.3</td><td>1 = to tray, 0 = back to pickup</td></tr>
+    <tr><td>C2Up</td><td>I0.4</td><td>Head raised</td><td>C2</td><td>Q0.4</td><td>1 = lower head, 0 = raise</td></tr>
+    <tr><td>C2Down</td><td>I0.5</td><td>Head lowered</td><td>Vacuum</td><td>Q0.5</td><td>Suction on</td></tr>
+    <tr><td>Vac_on</td><td>I0.6</td><td>Vacuum confirmed</td><td>RotateCW</td><td>Q0.6</td><td>Grip</td></tr>
+    <tr><td>CW</td><td>I0.7</td><td>Gripper at CW</td><td>RotateCCW</td><td>Q0.7</td><td>Release</td></tr>
+    <tr><td>CCW</td><td>I1.0</td><td>Gripper at CCW</td><td>Index</td><td>M0.0</td><td>"Tray must advance one row"</td></tr>
+  </table>
+
+  <h2>Cycle seen in the video</h2>
+  <ol>
+    <li>The infeed brings 4 containers to the pickup point; the stopper holds the rest.</li>
+    <li>Head lowers, vacuum on, gripper rotates CW, head rises with the row.</li>
+    <li>Carriage travels to the tray, head lowers, vacuum off, gripper rotates CCW, head rises.</li>
+    <li>Carriage returns; the tray advances one row. After 4 rows (16 containers) the tray leaves and the next one comes in.</li>
+  </ol>
+
+  <h2>Networks</h2>
+  <p class="legend"><b>Legend:</b> <code>-| |-</code> normally open contact · <code>-|/|-</code> normally closed contact (drawn in orange) · <code>( )</code> coil. Stacked branches are in parallel (OR); contacts on one line are in series (AND).</p>
+  <div id="networks"></div>
+
+  <h2>Why this is the minimum</h2>
+  <p>One network per output, with Motor and Stopper sharing one. Networks 4 and 5 avoid memory by using the CW/CCW sensors to know where the cycle is. Index is the one bit memory can't be avoided for: right after a drop, the Tray sensor is still on, so without memory the PLC can't tell "this row is full, move" from "this row is empty, wait".</p>
+
+  <h2>Assumptions</h2>
+  <div class="note">
+    <ul>
+      <li>C1 and C2 are spring-return valves (1 = to tray / down, 0 = back / up), as the descriptions in Packing.docx suggest.</li>
+      <li>The Tray sensor turns on each time a tray row is under the head, matching the row-by-row stepping in the video.</li>
+      <li>Start the machine with the carriage at the pickup. If it powers up parked empty at the tray, Network 7 steps the tray forward once.</li>
+    </ul>
+  </div>
+</main>
+
+<script>
+// Each network: branches (OR) of contact lists (AND); "/" prefix = normally closed.
+const NETWORKS = [
+  { title: "Infeed", coils: ["Motor", "Stopper"],
+    branches: [["/Product", "C2Up"]],
+    text: "Feed while no row is ready AND the head is up, so containers never pass under a lowered head. Motor and Stopper always switch together, so they share one rung as parallel coils. When Product turns on, the motor stops and the stopper extends to hold back the 5th container." },
+  { title: "Vacuum", coils: ["Vacuum"],
+    branches: [["C1B", "C2Down"], ["Vacuum", "/C2Down"]],
+    text: "Turns on when the head reaches the bottom at the pickup. The second branch is a seal-in that holds the vacuum as long as the head is NOT down. The next time the head is down is at the tray, where C1B is false, so the seal breaks there: that is the release. No Set/Reset pair is needed." },
+  { title: "Grip", coils: ["RotateCW"],
+    branches: [["Vac_on", "/CW"]],
+    text: "Rotate CW only after Vac_on confirms suction, and stop once CW is reached. As a result, CW = 1 means \"row is held\", and the other networks rely on that." },
+  { title: "Release", coils: ["RotateCCW"],
+    branches: [["/Vacuum", "/CCW"]],
+    text: "As soon as the vacuum is off, rotate back to CCW until CCW is reached. This also homes the gripper when the PLC powers up." },
+  { title: "Vertical head C2", coils: ["C2"],
+    branches: [["C1B", "Product", "/CW"], ["C1F", "Tray", "/CCW"]],
+    text: "No memory needed: each branch depends on where the carriage is. At the pickup: lower if a row is ready and the gripper isn't gripping yet; when CW is reached the branch opens and the head rises with the row. At the tray: lower if a tray row is in place (this is where the Tray sensor is used) and the gripper is still loaded (/CCW); when CCW is reached the head rises." },
+  { title: "Horizontal carriage C1", coils: ["C1"],
+    branches: [["Vac_on", "CW", "C2Up"], ["C1", "/C2Up"]],
+    text: "Branch 1 sends the carriage to the tray once the row is held and the head is up. Branch 2 keeps C1 on while the head is down at the tray, because Vac_on drops during the release; without it the carriage would pull back with the head still in the tray. When the head is back up and empty, both branches are false and the carriage returns." },
+  { title: "Index memory (M0.0)", coils: ["Index"],
+    branches: [["C1F", "C2Up", "CCW"], ["Index", "Tray"]],
+    text: "Turns on when the carriage is at the tray, the head is up and the gripper is released, meaning one row was just placed. It holds itself while Tray still sees the filled row and drops by itself once the tray moves off that row." },
+  { title: "Tray conveyor", coils: ["Conveyer"],
+    branches: [["/Tray"], ["Index"]],
+    text: "Runs when no tray row is under the head (brings in a new tray, or carries a full one out) OR when Index asks for a one-row step. It stops when Tray sees the next empty row. After the 4th row the tray moves out and the conveyor keeps running until the next tray arrives, so no counter is needed." },
+];
+
+const ADDR = { Product:"I0.0", Tray:"I0.1", C1B:"I0.2", C1F:"I0.3", C2Up:"I0.4", C2Down:"I0.5",
+  Vac_on:"I0.6", CW:"I0.7", CCW:"I1.0", Motor:"Q0.0", Conveyer:"Q0.1", Stopper:"Q0.2",
+  C1:"Q0.3", C2:"Q0.4", Vacuum:"Q0.5", RotateCW:"Q0.6", RotateCCW:"Q0.7", Index:"M0.0" };
+
+const SLOT = 120, ROW = 70, RAIL = 20, TOP = 34;
+
+function contact(x, y, tag) {
+  const nc = tag.startsWith("/"), name = tag.replace("/", "");
+  const col = nc ? "var(--nc)" : "var(--ink)";
+  return `<line x1="${x}" y1="${y}" x2="${x+45}" y2="${y}" stroke="#1d2430" stroke-width="2"/>
+    <line x1="${x+45}" y1="${y-14}" x2="${x+45}" y2="${y+14}" stroke="${col}" stroke-width="3"/>
+    <line x1="${x+65}" y1="${y-14}" x2="${x+65}" y2="${y+14}" stroke="${col}" stroke-width="3"/>
+    ${nc ? `<line x1="${x+41}" y1="${y+14}" x2="${x+69}" y2="${y-14}" stroke="${col}" stroke-width="2"/>` : ""}
+    <line x1="${x+65}" y1="${y}" x2="${x+SLOT}" y2="${y}" stroke="#1d2430" stroke-width="2"/>
+    <text x="${x+55}" y="${y-21}" text-anchor="middle" font-size="13" font-weight="600" fill="${col}">${name}</text>
+    <text x="${x+55}" y="${y+30}" text-anchor="middle" font-size="11" fill="#5b6576">${ADDR[name]}</text>`;
+}
+
+function coil(x, y, name) {
+  return `<line x1="${x}" y1="${y}" x2="${x+30}" y2="${y}" stroke="#1d2430" stroke-width="2"/>
+    <path d="M${x+38},${y-14} q-10,14 0,28 M${x+62},${y-14} q10,14 0,28" fill="none" stroke="var(--accent)" stroke-width="3"/>
+    <line x1="${x+70}" y1="${y}" x2="${x+90}" y2="${y}" stroke="#1d2430" stroke-width="2"/>
+    <text x="${x+50}" y="${y-21}" text-anchor="middle" font-size="13" font-weight="600" fill="var(--accent)">${name}</text>
+    <text x="${x+50}" y="${y+30}" text-anchor="middle" font-size="11" fill="#5b6576">${ADDR[name]}</text>`;
+}
+
+function drawNetwork(net) {
+  const maxLen = Math.max(...net.branches.map(b => b.length));
+  const joinX = RAIL + maxLen * SLOT;
+  const coilX = joinX + 30, rightRail = coilX + 90;
+  const rows = Math.max(net.branches.length, net.coils.length);
+  const h = TOP + rows * ROW;
+  let s = `<line x1="${RAIL}" y1="4" x2="${RAIL}" y2="${h-10}" stroke="#1d2430" stroke-width="4"/>
+           <line x1="${rightRail}" y1="4" x2="${rightRail}" y2="${h-10}" stroke="#1d2430" stroke-width="4"/>`;
+
+  net.branches.forEach((b, i) => {
+    const y = TOP + i * ROW;
+    b.forEach((tag, j) => s += contact(RAIL + j * SLOT, y, tag));
+    const end = RAIL + b.length * SLOT;
+    // Shorter branches are padded with wire up to the join point.
+    if (end < joinX) s += `<line x1="${end}" y1="${y}" x2="${joinX}" y2="${y}" stroke="#1d2430" stroke-width="2"/>`;
+  });
+  if (net.branches.length > 1)
+    s += `<line x1="${joinX}" y1="${TOP}" x2="${joinX}" y2="${TOP+(net.branches.length-1)*ROW}" stroke="#1d2430" stroke-width="2"/>`;
+
+  s += `<line x1="${joinX}" y1="${TOP}" x2="${coilX}" y2="${TOP}" stroke="#1d2430" stroke-width="2"/>`;
+  net.coils.forEach((c, i) => s += coil(coilX, TOP + i * ROW, c));
+  if (net.coils.length > 1)
+    s += `<line x1="${coilX}" y1="${TOP}" x2="${coilX}" y2="${TOP+(net.coils.length-1)*ROW}" stroke="#1d2430" stroke-width="2"/>`;
+
+  return `<svg viewBox="0 0 ${rightRail + 10} ${h}" width="${rightRail + 10}" font-family="Segoe UI, sans-serif">${s}</svg>`;
+}
+
+function equation(net) {
+  const term = b => b.map(t => t.startsWith("/") ? "NOT " + t.slice(1) : t).join(" AND ");
+  const rhs = net.branches.map(b => net.branches.length > 1 ? `(${term(b)})` : term(b)).join(" OR ");
+  return `${net.coils.join(", ")} = ${rhs}`;
+}
+
+document.getElementById("networks").innerHTML = NETWORKS.map((n, i) => `
+  <div class="net">
+    <h3><span>Network ${i + 1}</span>${n.title}</h3>
+    <div class="eq">${equation(n)}</div>
+    ${drawNetwork(n)}
+    <p>${n.text}</p>
+  </div>`).join("");
+</script>
+</body>
+</html>

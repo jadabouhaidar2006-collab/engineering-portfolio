@@ -1,0 +1,50 @@
+{
+  "seconds": 90,
+  "seeds": [
+    1,
+    2,
+    3
+  ],
+  "rows": [
+    {
+      "firmware": "v2",
+      "world": "Room with furniture",
+      "collisions": 2,
+      "metres": 7.2,
+      "coveragePct": 14,
+      "scans": 8.3,
+      "cornerEscapes": 0,
+      "stuckSec": 59.7
+    },
+    {
+      "firmware": "v2",
+      "world": "Dead-end corner trap",
+      "collisions": 0,
+      "metres": 15.4,
+      "coveragePct": 27,
+      "scans": 16,
+      "cornerEscapes": 0,
+      "stuckSec": 28.7
+    },
+    {
+      "firmware": "v2",
+      "world": "Zig-zag corridor",
+      "collisions": 0,
+      "metres": 17.7,
+      "coveragePct": 28,
+      "scans": 14,
+      "cornerEscapes": 0,
+      "stuckSec": 27.3
+    },
+    {
+      "firmware": "v2",
+      "world": "Forest of chair legs",
+      "collisions": 1,
+      "metres": 6.8,
+      "coveragePct": 12,
+      "scans": 5,
+      "cornerEscapes": 0,
+      "stuckSec": 66.3
+    }
+  ]
+}

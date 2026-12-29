@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>4WD Robot Simulator · real firmware on an emulated Arduino Uno</title>
+<style>
+  :root{--ink:#1d2330;--mute:#5b6475;--line:#dcdfe6;--bg:#eef0f4;--card:#fff;--acc:#1f6feb}
+  *{box-sizing:border-box}
+  body{margin:0;font:14px/1.45 "Segoe UI",system-ui,sans-serif;color:var(--ink);background:var(--bg)}
+  header{padding:18px 24px 6px}
+  h1{font-size:22px;margin:0}
+  .sub{color:var(--mute);margin:2px 0 0}
+  .bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 24px}
+  select,button{font:inherit;padding:6px 10px;border:1px solid var(--line);border-radius:7px;background:#fff;cursor:pointer}
+  button.sel,button:active{background:var(--acc);color:#fff;border-color:var(--acc)}
+  .sep{width:1px;height:24px;background:var(--line);margin:0 4px}
+  .grid{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:14px;padding:6px 24px 14px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px}
+  .card h2{font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--mute);margin:0 0 8px}
+  #arenaWrap{display:flex;justify-content:center}
+  canvas#arena{border-radius:6px;display:block}
+  #behaviour{display:inline-block;color:#fff;font-weight:700;padding:5px 12px;border-radius:99px;font-size:15px}
+  .pins{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:6px 0 10px}
+  .led{border:1px solid var(--line);border-radius:7px;text-align:center;padding:5px 0;font-weight:600;color:var(--mute)}
+  .led small{display:block;font-weight:400;font-size:11px}
+  .led.on{background:#16a34a;border-color:#16a34a;color:#fff}
+  .pwm{margin:4px 0}
+  .pwm .track{height:10px;border-radius:5px;background:#eef0f3;overflow:hidden}
+  .pwm .fill{height:100%;background:linear-gradient(90deg,#f59e0b,#ea580c);width:0}
+  .row{display:flex;justify-content:space-between;align-items:baseline}
+  #dist{font-size:28px;font-weight:700}
+  .stats{display:grid;grid-template-columns:1fr 1fr;gap:6px 14px}
+  .stats div{display:flex;justify-content:space-between;border-bottom:1px dashed var(--line);padding:2px 0}
+  .stats b{font-variant-numeric:tabular-nums}
+  #serial{background:#0f172a;color:#a7f3d0;font:12px/1.35 Consolas,monospace;height:190px;overflow:auto;margin:0;padding:8px;border-radius:6px;white-space:pre}
+  .lower{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:14px;padding:0 24px 14px}
+  canvas#chart{width:100%;height:150px;display:block}
+  .legend{display:flex;gap:14px;flex-wrap:wrap;color:var(--mute);font-size:12px;margin-top:6px}
+  .sw{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:4px;vertical-align:-1px}
+  table{border-collapse:collapse;width:100%;font-size:13px}
+  th,td{border-bottom:1px solid var(--line);padding:5px 8px;text-align:right}
+  th:first-child,td:first-child,th:nth-child(2),td:nth-child(2){text-align:left}
+  tr.final td{background:#eef4ff;font-weight:600}
+  .notes{padding:0 24px 30px;color:var(--mute);font-size:12.5px}
+  @media (max-width:900px){.grid,.lower{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header>
+  <h1>4WD obstacle-avoiding robot: live simulation</h1>
+  <p class="sub">This runs the <b>real compiled .hex</b> of your sketch, instruction by instruction, on an emulated ATmega328P (avr8js, the engine behind Wokwi). The emulated pins drive a modelled L298N + 4 TT motors, HC-SR04 and SG90.</p>
+</header>
+
+<div class="bar">
+  <label>Arena <select id="world"></select></label>
+  <label>Firmware <select id="fw">
+    <option value="final">obstacle_robot_final (FINAL)</option>
+    <option value="pre">final, before the simulation fixes</option>
+    <option value="v2">obstacle_robot_v2</option>
+    <option value="v1">obstacle_robot (v1)</option>
+  </select></label>
+  <span class="sep"></span>
+  <button id="play">Pause</button>
+  <button data-speed="0.5">0.5×</button><button data-speed="1" class="sel">1×</button><button data-speed="2">2×</button><button data-speed="4">4×</button>
+  <button id="reset">Restart</button>
+  <span class="sep"></span>
+  <button id="add">+ Click to drop a box</button>
+</div>
+
+<div class="grid">
+  <div class="card">
+    <h2>Top view (1 grid square = 20 cm)</h2>
+    <div id="arenaWrap"><canvas id="arena"></canvas></div>
+    <div class="legend">
+      <span><span class="sw" style="background:rgba(124,58,237,.4)"></span>HC-SR04 beam (15°) on the servo</span>
+      <span><span class="sw" style="background:#16a34a"></span>wheel forward</span>
+      <span><span class="sw" style="background:#ea580c"></span>wheel reverse</span>
+      <span><span class="sw" style="background:#ca8a04"></span>50 cm slow-down arc</span>
+      <span><span class="sw" style="background:#dc2626"></span>25 cm stop arc / collision ✕</span>
+      <span><span class="sw" style="background:rgba(31,111,235,.5)"></span>path driven</span>
+    </div>
+  </div>
+
+  <div style="display:flex;flex-direction:column;gap:14px">
+    <div class="card">
+      <h2>What the car is doing</h2>
+      <span id="behaviour">–</span>
+    </div>
+    <div class="card">
+      <h2>Arduino Uno pins (live)</h2>
+      <div class="pins">
+        <div class="led" id="IN1">IN1<small>D7</small></div>
+        <div class="led" id="IN2">IN2<small>D8</small></div>
+        <div class="led" id="IN3">IN3<small>D9</small></div>
+        <div class="led" id="IN4">IN4<small>D10</small></div>
+      </div>
+      <div class="pwm"><div class="row"><span>ENA · D5 (left)</span><span id="ENAval"></span></div><div class="track"><div class="fill" id="ENAbar"></div></div></div>
+      <div class="pwm"><div class="row"><span>ENB · D6 (right)</span><span id="ENBval"></span></div><div class="track"><div class="fill" id="ENBbar"></div></div></div>
+      <div class="row" style="margin-top:10px">
+        <div><div style="color:var(--mute)">Servo · D3</div><b id="servoval" style="font-size:20px"></b></div>
+        <canvas id="dial" style="width:180px;height:100px"></canvas>
+      </div>
+      <div class="row"><span style="color:var(--mute)">Last echo · D11</span><span id="dist"></span></div>
+    </div>
+    <div class="card">
+      <h2>Run statistics</h2>
+      <div class="stats">
+        <div><span>Sim time</span><b id="t"></b></div>
+        <div><span>Driven</span><b id="m"></b></div>
+        <div><span>Collisions</span><b id="col"></b></div>
+        <div><span>Full scans</span><b id="scans"></b></div>
+        <div><span>Corner escapes</span><b id="traps"></b></div>
+        <div><span>Floor covered</span><b id="cov"></b></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="lower">
+  <div class="card">
+    <h2>Distance seen by the HC-SR04 (last 15 s)</h2>
+    <canvas id="chart"></canvas>
+    <div class="legend">
+      <span><span class="sw" style="background:#1f6feb"></span>looking straight (90°)</span>
+      <span><span class="sw" style="background:#a78bfa"></span>looking to the side (glance / scan)</span>
+      <span><span class="sw" style="background:#dc2626"></span>bad echo (simulated 3 % dropouts; the median filter must ignore them)</span>
+    </div>
+  </div>
+  <div class="card">
+    <h2>Serial Monitor (9600 baud, from the firmware)</h2>
+    <pre id="serial"></pre>
+  </div>
+</div>
+
+<!--RESULTS-->
+
+<div class="notes">
+  <b>Model assumptions</b> (the firmware is real; the car is a model): chassis 26 × 15 cm, track 13 cm · wheel speed 70 cm/s at 100 % PWM with a 20 % dead-band · motor time constant 0.12 s run / 0.03 s brake / 0.25 s coast · 4WD skid-steer turns at 55 % of the ideal rate · HC-SR04 15° cone, ±0.6 cm noise, 3 % dropped echoes, 2–400 cm · SG90 0.1 s / 60°. Real floors, batteries and motors will differ, so calibrate <code>MS_PER_DEG</code> and the trims on the real car.
+</div>
+<script>/*BUNDLE*/</script>
+</body>
+</html>

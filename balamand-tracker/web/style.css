@@ -1,0 +1,398 @@
+/* Riso-print direction: flat inks on bright paper, misregistered headline.
+   Course inks are validated for colour-blind separation (dataviz validator). */
+:root {
+  --paper: #FDFDF9;
+  --text: #1C1A21;
+  --text-2: #4A4751;
+  --text-3: #6B6873;
+  --rule: #1C1A21;
+  --hair: #DAD8D2;
+  --on-ink: #141318;
+
+  --print-a: #FF48B0;
+  --print-b: #0078BF;
+  --print-blend: multiply;
+  --grain-opacity: .07;
+
+  --ink-ELEN341: #0078BF;
+  --ink-CPEN341: #FF6C2F;
+  --ink-CPEN310: #765BA7;
+  --ink-CPEN307: #00A95C;
+  --ink-CPEN305: #E8409E;
+  --ink-ELCP391: #C99A00;
+  --ink-CPEN324: #009DA5;
+  --ink-CPEN314: #D8452F;
+
+  --display: "Big Shoulders Display", "Arial Narrow", Impact, sans-serif;
+  --body: "Atkinson Hyperlegible Next", "Atkinson Hyperlegible", "Segoe UI", system-ui, sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, Consolas, monospace;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --paper: #141318;
+    --text: #F3F1EC;
+    --text-2: #BDB9C4;
+    --text-3: #9C98A5;
+    --rule: #F3F1EC;
+    --hair: #2E2C33;
+    /* Multiply turns to mud on dark paper; screen keeps the two inks luminous. */
+    --print-blend: screen;
+    --print-b: #3A8FD6;
+    --grain-opacity: .05;
+
+    --ink-ELEN341: #3A8FD6;
+    --ink-CPEN341: #E2622E;
+    --ink-CPEN310: #9479D4;
+    --ink-CPEN307: #15A866;
+    --ink-CPEN305: #DE4C9F;
+    --ink-ELCP391: #B08A0A;
+    --ink-CPEN324: #139CA3;
+    --ink-CPEN314: #E35640;
+  }
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--text);
+  font-family: var(--body);
+  font-size: 1.0625rem;
+  line-height: 1.55;
+  -webkit-font-smoothing: antialiased;
+}
+
+.grain {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  opacity: var(--grain-opacity);
+  z-index: 10;
+}
+
+.sheet {
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 0 clamp(16px, 4vw, 40px) 64px;
+}
+
+a { color: inherit; }
+:focus-visible { outline: 3px solid var(--print-b); outline-offset: 3px; border-radius: 2px; }
+
+.visually-hidden {
+  position: absolute; width: 1px; height: 1px; overflow: hidden;
+  clip: rect(0 0 0 0); white-space: nowrap;
+}
+
+/* ---------- Masthead ---------- */
+
+.top {
+  position: relative;
+  padding: clamp(56px, 9vw, 96px) 0 48px;
+}
+
+/* Registration marks: the crosshairs printers use to line up ink layers. */
+.reg {
+  position: absolute;
+  top: 24px;
+  width: 22px;
+  height: 22px;
+  border: 1.5px solid var(--text-3);
+  border-radius: 50%;
+}
+.reg::before, .reg::after {
+  content: "";
+  position: absolute;
+  background: var(--text-3);
+}
+.reg::before { left: 50%; top: -6px; bottom: -6px; width: 1.5px; transform: translateX(-50%); }
+.reg::after  { top: 50%; left: -6px; right: -6px; height: 1.5px; transform: translateY(-50%); }
+.reg-l { left: 0; }
+.reg-r { right: 0; }
+
+.eyebrow {
+  font-family: var(--mono);
+  font-size: .8125rem;
+  font-weight: 500;
+  color: var(--text-2);
+  margin: 0 0 12px;
+}
+
+.print {
+  position: relative;
+  display: inline-grid;
+  margin: 0;
+  font-family: var(--display);
+  font-weight: 900;
+  font-size: clamp(4.75rem, 17vw, 12.5rem);
+  line-height: .86;
+  letter-spacing: -.01em;
+  text-transform: uppercase;
+}
+/* Both layers sit in the same grid cell; the second is nudged off-register. */
+.layer { grid-area: 1 / 1; mix-blend-mode: var(--print-blend); }
+.layer-a { color: var(--print-a); }
+.layer-b {
+  color: var(--print-b);
+  transform: translate(.035em, .02em);
+  animation: register 900ms cubic-bezier(.2, .8, .2, 1) 150ms both;
+}
+@keyframes register {
+  from { transform: translate(.22em, -.08em); opacity: 0; }
+  to   { transform: translate(.035em, .02em); opacity: 1; }
+}
+
+.lede {
+  font-size: clamp(1.2rem, 2.4vw, 1.5rem);
+  line-height: 1.4;
+  max-width: 34ch;
+  margin: 32px 0 10px;
+}
+.stamp {
+  font-family: var(--mono);
+  font-size: .8125rem;
+  color: var(--text-3);
+  margin: 0;
+}
+
+/* Colour bar: like the test strip on the edge of a proof sheet, one swatch per course. */
+.colorbar {
+  display: grid;
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  gap: 6px;
+  margin-top: 40px;
+  max-width: 640px;
+}
+.swatch {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  text-decoration: none;
+  font-family: var(--mono);
+  font-size: .6875rem;
+  font-weight: 600;
+  color: var(--text-2);
+}
+.swatch .chip { aspect-ratio: 1; border-radius: 3px; transition: transform .15s ease; }
+.swatch:hover .chip { transform: translateY(-3px); }
+
+/* ---------- Ink fills, one per material level ---------- */
+
+.fill-guide { background: var(--ink); }
+.fill-posted {
+  background: radial-gradient(var(--ink) 42%, transparent 46%) 0 0 / 7px 7px;
+  box-shadow: inset 0 0 0 2px var(--ink);
+}
+.fill-syllabus {
+  background: radial-gradient(var(--ink) 26%, transparent 30%) 0 0 / 9px 9px;
+  box-shadow: inset 0 0 0 2px var(--ink);
+}
+.fill-empty { outline: 2px dashed var(--ink); outline-offset: -2px; }
+
+/* ---------- Sections ---------- */
+
+.block { padding-top: 56px; }
+
+h2 {
+  font-family: var(--display);
+  font-weight: 900;
+  font-size: clamp(2.25rem, 5vw, 3.25rem);
+  line-height: 1;
+  text-transform: uppercase;
+  margin: 0 0 20px;
+  padding-top: 14px;
+  border-top: 4px solid var(--rule);
+}
+.sub { color: var(--text-2); max-width: 62ch; margin: 0 0 12px; }
+
+/* ---------- On your plate ---------- */
+
+.plate { list-style: none; margin: 0; padding: 0; }
+.plate li {
+  display: grid;
+  grid-template-columns: 14px 5.5rem 1fr auto;
+  align-items: baseline;
+  gap: 16px;
+  padding: 14px 0;
+  border-bottom: 1px solid var(--hair);
+}
+.plate .dot { width: 14px; height: 14px; border-radius: 50%; background: var(--ink); align-self: center; }
+.plate .code { font-family: var(--mono); font-size: .8125rem; font-weight: 600; color: var(--text-2); }
+.plate .task { font-weight: 700; }
+.plate .due { font-family: var(--mono); font-size: .8125rem; color: var(--text-3); text-align: right; }
+.plate .due.has-date { color: var(--text); font-weight: 600; }
+
+/* ---------- Courses ---------- */
+
+.course {
+  display: grid;
+  grid-template-columns: 136px minmax(0, 1fr) auto;
+  gap: 28px;
+  padding: 28px 0;
+  border-bottom: 1px solid var(--hair);
+  scroll-margin-top: 24px;
+}
+.slug {
+  width: 136px;
+  height: 136px;
+  border-radius: 4px;
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  font-family: var(--display);
+  font-weight: 900;
+  font-size: 2.35rem;
+  line-height: .85;
+  text-transform: uppercase;
+  color: var(--text);
+  /* Keeps letters readable where they sit over halftone dots. */
+  text-shadow: 0 0 5px var(--paper), 0 0 2px var(--paper), 0 0 1px var(--paper);
+}
+.slug.fill-guide { color: var(--on-ink); text-shadow: none; }
+
+.course h3 {
+  font-family: var(--body);
+  font-size: 1.5rem;
+  font-weight: 700;
+  line-height: 1.2;
+  margin: 0 0 6px;
+}
+.facts {
+  font-family: var(--mono);
+  font-size: .8125rem;
+  color: var(--text-2);
+  margin: 0 0 12px;
+}
+.facts span + span::before { content: " / "; color: var(--text-3); }
+.covered { margin: 0 0 10px; max-width: 60ch; }
+.moodle { margin: 0 0 10px; font-family: var(--mono); font-size: .8125rem; }
+.moodle a { color: var(--text-2); text-underline-offset: 3px; }
+.moodle a:hover { color: var(--text); }
+.note {
+  margin: 0 0 10px;
+  max-width: 60ch;
+  padding-left: 12px;
+  border-left: 3px solid var(--ink);
+  color: var(--text-2);
+}
+
+.state {
+  font-family: var(--mono);
+  font-size: .75rem;
+  font-weight: 600;
+  color: var(--text-3);
+  white-space: nowrap;
+}
+
+.open {
+  align-self: start;
+  display: inline-block;
+  padding: 10px 16px;
+  border: 2px solid var(--text);
+  border-radius: 999px;
+  font-weight: 700;
+  font-size: .9375rem;
+  text-decoration: none;
+  white-space: nowrap;
+  box-shadow: 3px 3px 0 var(--ink);
+  transition: transform .12s ease, box-shadow .12s ease;
+}
+.open:hover { transform: translate(-1px, -1px); box-shadow: 5px 5px 0 var(--ink); }
+.open:active { transform: translate(2px, 2px); box-shadow: 1px 1px 0 var(--ink); }
+
+/* Assessment weights: one bar per item, one ink per course, labels in text colour. */
+.weights {
+  margin: 16px 0 0;
+  display: grid;
+  /* Fixed label width so every course's bars start at the same x and compare directly. */
+  grid-template-columns: 8rem minmax(0, 1fr) 4ch;
+  gap: 6px 12px;
+  align-items: center;
+  max-width: 460px;
+  font-family: var(--mono);
+  font-size: .75rem;
+}
+.weights dt { color: var(--text-2); }
+.weights dd { margin: 0; }
+/* A faint 0-100% track so bar lengths compare across courses. */
+.weights .track { background: var(--hair); border-radius: 0 4px 4px 0; }
+.weights .bar {
+  height: 8px;
+  background: var(--ink);
+  border-radius: 0 4px 4px 0;
+}
+.weights .bar:hover { filter: brightness(1.12); }
+.weights .pct { color: var(--text); font-weight: 600; text-align: right; }
+
+/* ---------- Grades and news ---------- */
+
+.elsewhere {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 40px;
+}
+.list li[style] { padding-left: 14px; border-left: 3px solid var(--ink); }
+.elsewhere > div { border-top: 4px solid var(--rule); padding-top: 14px; }
+.elsewhere h3 {
+  font-family: var(--display);
+  font-weight: 900;
+  font-size: 2rem;
+  line-height: 1;
+  text-transform: uppercase;
+  margin: 0 0 14px;
+}
+.empty { color: var(--text-2); margin: 0; max-width: 40ch; }
+.gpa { font-family: var(--display); font-weight: 900; font-size: 3rem; line-height: 1; margin: 0 0 12px; }
+.list { list-style: none; margin: 0; padding: 0; }
+.list li { padding: 10px 0; border-bottom: 1px solid var(--hair); }
+.list .meta { font-family: var(--mono); font-size: .75rem; color: var(--text-3); }
+
+.foot {
+  margin-top: 72px;
+  padding-top: 16px;
+  border-top: 1px solid var(--hair);
+  font-family: var(--mono);
+  font-size: .75rem;
+  color: var(--text-3);
+}
+.foot p { margin: 0 0 6px; }
+.foot code { font-family: inherit; color: var(--text-2); }
+
+.load-error {
+  margin: 32px 0;
+  padding: 20px;
+  border: 2px solid var(--text);
+  border-radius: 4px;
+  max-width: 64ch;
+}
+.load-error code {
+  display: block;
+  margin-top: 8px;
+  font-family: var(--mono);
+  font-size: .875rem;
+}
+
+/* ---------- Small screens ---------- */
+
+@media (max-width: 720px) {
+  .course { grid-template-columns: 84px minmax(0, 1fr); gap: 18px; }
+  .slug { width: 84px; height: 84px; font-size: 1.5rem; padding: 8px 9px; }
+  .open, .course > .state { grid-column: 2; justify-self: start; }
+  .elsewhere { grid-template-columns: 1fr; gap: 32px; }
+  .plate li { grid-template-columns: 12px minmax(0, 1fr); gap: 2px 12px; }
+  .plate .dot { grid-row: 1; width: 12px; height: 12px; }
+  .plate .code, .plate .task, .plate .due { grid-column: 2; text-align: left; }
+  .colorbar { gap: 4px; }
+  .swatch { font-size: .5625rem; }
+  .reg { display: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .layer-b { animation: none; }
+  *, *::before, *::after { transition: none !important; }
+}

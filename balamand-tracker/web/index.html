@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Balamand Tracker</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;900&family=Atkinson+Hyperlegible+Next:wght@400;700&family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<!-- Paper grain sits above everything so the page reads as a printed sheet, not a screen. -->
+<svg class="grain" aria-hidden="true"><filter id="g"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="3" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 .55 0"/></filter><rect width="100%" height="100%" filter="url(#g)"/></svg>
+
+<main class="sheet">
+
+  <header class="top">
+    <span class="reg reg-l" aria-hidden="true"></span>
+    <span class="reg reg-r" aria-hidden="true"></span>
+    <p class="eyebrow">Jad &middot; University of Balamand &middot; <span id="faculty">Faculty of Engineering</span></p>
+    <h1 class="print">
+      <span class="layer layer-a" id="term">Fall 26/27</span>
+      <span class="layer layer-b" aria-hidden="true" id="term-b">Fall 26/27</span>
+    </h1>
+    <p class="lede" id="lede">Loading your semester&hellip;</p>
+    <p class="stamp" id="stamp"></p>
+    <nav class="colorbar" id="colorbar" aria-label="Jump to a course"></nav>
+  </header>
+
+  <section class="block" aria-labelledby="plate-h">
+    <h2 id="plate-h">On your plate</h2>
+    <p class="sub" id="plate-sub" hidden>None of these have a date on Moodle yet. Dates show up here as soon as they are posted.</p>
+    <ul class="plate" id="plate"></ul>
+  </section>
+
+  <section class="block" aria-labelledby="courses-h">
+    <h2 id="courses-h">Courses</h2>
+    <p class="sub">The ink shows how much each course has put on Moodle. Solid ink means a study guide exists, dots mean only a syllabus or a sheet or two, and an empty outline means nothing has been posted yet.</p>
+    <div id="courses"></div>
+  </section>
+
+  <section class="block elsewhere" aria-labelledby="else-h">
+    <h2 id="else-h" class="visually-hidden">Grades, announcements and news</h2>
+    <div>
+      <h3>Grades</h3>
+      <div id="grades"></div>
+    </div>
+    <div>
+      <h3>Announcements</h3>
+      <div id="announcements"></div>
+    </div>
+    <div>
+      <h3>Campus news</h3>
+      <div id="news"></div>
+    </div>
+  </section>
+
+  <footer class="foot">
+    <p id="notes"></p>
+    <p id="source"></p>
+  </footer>
+
+</main>
+
+<script src="tracker.js"></script>
+</body>
+</html>

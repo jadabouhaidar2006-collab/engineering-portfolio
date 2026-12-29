@@ -1,0 +1,50 @@
+{
+  "seconds": 90,
+  "seeds": [
+    1,
+    2,
+    3
+  ],
+  "rows": [
+    {
+      "firmware": "final-before-sim",
+      "world": "Room with furniture",
+      "collisions": 4.7,
+      "metres": 13.1,
+      "coveragePct": 25,
+      "scans": 18,
+      "cornerEscapes": 2,
+      "stuckSec": 40.7
+    },
+    {
+      "firmware": "final-before-sim",
+      "world": "Dead-end corner trap",
+      "collisions": 0.7,
+      "metres": 10.6,
+      "coveragePct": 18,
+      "scans": 12,
+      "cornerEscapes": 0,
+      "stuckSec": 49
+    },
+    {
+      "firmware": "final-before-sim",
+      "world": "Zig-zag corridor",
+      "collisions": 0,
+      "metres": 17.3,
+      "coveragePct": 28,
+      "scans": 14.7,
+      "cornerEscapes": 0,
+      "stuckSec": 30
+    },
+    {
+      "firmware": "final-before-sim",
+      "world": "Forest of chair legs",
+      "collisions": 4.7,
+      "metres": 15.6,
+      "coveragePct": 28,
+      "scans": 16,
+      "cornerEscapes": 0,
+      "stuckSec": 30.7
+    }
+  ]
+}

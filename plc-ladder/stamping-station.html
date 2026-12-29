@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Stamping Station – Ladder Program</title>
+<style>
+  :root { --ink:#1d2430; --mute:#5b6576; --line:#d9dee6; --accent:#0a7f8c; --nc:#c2410c; --bg:#f6f7f9; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:16px/1.55 "Segoe UI", system-ui, sans-serif; }
+  main { max-width:1040px; margin:0 auto; padding:40px 24px 80px; }
+  h1 { font-size:30px; margin:0 0 4px; }
+  .sub { color:var(--mute); margin:0 0 32px; }
+  h2 { font-size:20px; margin:40px 0 12px; border-bottom:2px solid var(--line); padding-bottom:6px; }
+  table { border-collapse:collapse; width:100%; background:#fff; font-size:14px; }
+  th, td { border:1px solid var(--line); padding:6px 10px; text-align:left; }
+  th { background:#eef1f5; }
+  code { font-family:Consolas, monospace; font-size:13px; background:#eef1f5; padding:1px 5px; border-radius:4px; }
+  ol li { margin-bottom:4px; }
+  .net { background:#fff; border:1px solid var(--line); border-radius:10px; padding:18px 20px; margin:18px 0; }
+  .net h3 { margin:0 0 4px; font-size:17px; }
+  .net h3 span { color:var(--accent); margin-right:8px; }
+  .eq { font-family:Consolas, monospace; color:var(--mute); font-size:13px; margin-bottom:8px; }
+  .net svg { display:block; max-width:100%; height:auto; }
+  .net p { margin:10px 0 0; }
+  .legend { font-size:13px; color:var(--mute); }
+  .note { background:#fff8e6; border-left:4px solid #e0a800; padding:10px 14px; border-radius:4px; }
+  @media print { body { background:#fff; } .net { break-inside:avoid; } }
+</style>
+</head>
+<body>
+<main>
+  <h1>Stamping Station: Ladder Program</h1>
+  <p class="sub">8 networks · 1 internal memory bit (M0.0) · all 10 inputs and 7 outputs used</p>
+
+  <h2>I/O table</h2>
+  <table>
+    <tr><th>Input</th><th>Addr</th><th>Meaning</th><th>Output</th><th>Addr</th><th>Meaning</th></tr>
+    <tr><td>Plate</td><td>I0.0</td><td>Plate edge at locating point 1</td><td>Conv</td><td>Q0.0</td><td>Workpiece feed drive</td></tr>
+    <tr><td>CarF</td><td>I0.1</td><td>Carriage at front</td><td>C1Ext</td><td>Q0.1</td><td>Carriage toward front</td></tr>
+    <tr><td>CarR</td><td>I0.2</td><td>Carriage at rear station</td><td>C1Ret</td><td>Q0.2</td><td>Carriage toward rear</td></tr>
+    <tr><td>StampU</td><td>I0.3</td><td>Stamping head up</td><td>C2Ext</td><td>Q0.3</td><td>Head down (stamping stroke)</td></tr>
+    <tr><td>StampD</td><td>I0.4</td><td>Stamping head down</td><td>C2Ret</td><td>Q0.4</td><td>Head up (retract)</td></tr>
+    <tr><td>Vac_on</td><td>I0.5</td><td>Vacuum established</td><td>Vac</td><td>Q0.5</td><td>Vacuum valve</td></tr>
+    <tr><td>PlateGood</td><td>I0.6</td><td>Plate edge at locating point 2</td><td>Valve</td><td>Q0.6</td><td>Plate holder (1 = engage)</td></tr>
+    <tr><td>Holdon</td><td>I0.7</td><td>Holder engaged</td><td>Return</td><td>M0.0</td><td>"Plate finished, go home"</td></tr>
+    <tr><td>Holdoff</td><td>I1.0</td><td>Holder retracted</td><td></td><td></td><td></td></tr>
+    <tr><td>CarM</td><td>I1.1</td><td>Carriage at middle station</td><td></td><td></td><td></td></tr>
+  </table>
+
+  <h2>Cycle</h2>
+  <ol>
+    <li>The conveyor feeds a plate until both locating sensors (Plate and PlateGood) see it seated.</li>
+    <li>The blue holder engages, then the suction fixture holds the plate (Vac_on).</li>
+    <li>The head stamps at the front station (down, then up).</li>
+    <li>The carriage moves to the middle station and stamps, then to the rear station and stamps.</li>
+    <li>The vacuum and holder release, the carriage returns to the front, and the conveyor ejects the plate and brings in the next one.</li>
+  </ol>
+
+  <h2>Networks</h2>
+  <p class="legend"><b>Legend:</b> <code>-| |-</code> normally open contact · <code>-|/|-</code> normally closed contact (drawn in orange) · <code>( )</code> coil. Stacked branches are in parallel (OR); contacts on one line are in series (AND).</p>
+  <div id="networks"></div>
+
+  <h2>Why this is the minimum</h2>
+  <p>One network per output. C2Ret works as the "this station is already stamped" memory because it switches on at StampD and holds until the carriage leaves the station. That saves an internal bit. Return (M0.0) is the one memory that can't be avoided: once the rear stamp is done, the plate is still seated and nothing else tells the PLC that the plate is finished and has to go.</p>
+
+  <h2>Assumptions</h2>
+  <div class="note">
+    <ul>
+      <li>The head stamps once at each of the three stations (front, middle, rear). The I/O sheet calls the middle and rear positions "stations" and says StampU must confirm clearance before the carriage moves.</li>
+      <li>C1 uses a 5/3 closed-centre valve, so with both C1Ext and C1Ret off the carriage stops where it is. That is how it can halt at the middle station.</li>
+      <li>C2 uses a 5/2 double-solenoid valve, which keeps its last position when both coils are off.</li>
+      <li>The holder (Valve) is single-solenoid with spring return: 1 = engage, 0 = retract.</li>
+      <li>Start the machine with the carriage at the front and the head up.</li>
+    </ul>
+  </div>
+</main>
+
+<script>
+// A rung is a series (array) of contacts or parallel blocks P(...branches); "/" prefix = normally closed.
+const P = (...branches) => ({ par: branches });
+const STATIONS = P(["CarF"], ["CarM"], ["CarR"]);
+
+const NETWORKS = [
+  { title: "Plate conveyor", coils: ["Conv"],
+    rung: ["Holdoff", "StampU", "CarF", P(["/PlateGood"], ["Return"])],
+    text: "The conveyor only moves when the holder is retracted, the head is up and the carriage is home at the front, so the plate never moves while it is clamped or under a working head. It runs to bring a plate in (PlateGood not yet seen) or to push the finished plate out (Return). When a new plate is seated and Return is off, both branches are false and it stops." },
+  { title: "Plate holder", coils: ["Valve"],
+    rung: ["Plate", "PlateGood", "/Return"],
+    text: "Engage the holder only when both edges are seated: Plate proves the plate is there, and PlateGood proves it reached its stop. It releases when the plate is finished (Return)." },
+  { title: "Vacuum", coils: ["Vac"],
+    rung: ["Holdon", "/Return"],
+    text: "Suction is applied only after Holdon confirms the holder has the plate in place, and released when the plate is finished. Vac_on (the confirmation) is what allows stamping in Network 5." },
+  { title: "Head up + \"station stamped\" memory", coils: ["C2Ret"],
+    rung: P(["StampD"], ["C2Ret", STATIONS]),
+    text: "When the head reaches the bottom (StampD), C2Ret turns on and lifts it. The seal-in branch keeps C2Ret on while the carriage sits at a station, so the coil also remembers that this station is already stamped. When the carriage leaves, all three position sensors are off, the seal breaks, and the next station starts fresh. Because C2 is a double-solenoid valve, the head stays up after the coil drops." },
+  { title: "Stamping stroke", coils: ["C2Ext"],
+    rung: ["Vac_on", "/C2Ret", STATIONS],
+    text: "Stamp if the plate is held (Vac_on), the carriage is stopped at a station, and that station has not been stamped yet (/C2Ret). As soon as StampD sets C2Ret in Network 4, the /C2Ret contact opens and the stroke ends in the same scan. The two solenoids can never be on together. Network 4 must stay above this one." },
+  { title: "Carriage toward rear", coils: ["C1Ret"],
+    rung: P(["C2Ret", "StampU", "/CarR"], ["C1Ret", "/CarM", "/CarR"]),
+    text: "Branch 1 starts the move once the current station is stamped and the head is back up, unless the carriage is already at the rear. Branch 2 holds the move until the next station's sensor is reached (CarM, then CarR). There, the closed-centre valve stops the carriage. On the way home there is no vacuum, so nothing gets stamped and C2Ret stays off, which means this network can't restart." },
+  { title: "Return memory (M0.0)", coils: ["Return"],
+    rung: P(["CarR", "C2Ret", "StampU"], ["Return", "Plate"]),
+    text: "Set when the rear station is stamped and the head is up: the plate is finished. It holds while the plate is still on the Plate sensor, and drops by itself once the ejected plate has left. This single bit releases the holder and vacuum, sends the carriage home and lets the conveyor eject." },
+  { title: "Carriage toward front", coils: ["C1Ext"],
+    rung: ["Return", "/CarF"],
+    text: "When the plate is finished, drive the carriage forward until CarF. It passes the middle station without stopping because this coil stays on until the front sensor. Network 1 waits for CarF before ejecting, so Return can't drop before the carriage is home." },
+];
+
+const ADDR = { Plate:"I0.0", CarF:"I0.1", CarR:"I0.2", StampU:"I0.3", StampD:"I0.4", Vac_on:"I0.5",
+  PlateGood:"I0.6", Holdon:"I0.7", Holdoff:"I1.0", CarM:"I1.1", Conv:"Q0.0", C1Ext:"Q0.1",
+  C1Ret:"Q0.2", C2Ext:"Q0.3", C2Ret:"Q0.4", Vac:"Q0.5", Valve:"Q0.6", Return:"M0.0" };
+
+const SLOT = 120, ROW = 70, RAIL = 20, TOP = 34;
+const wire = (x1, y1, x2, y2) => `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#1d2430" stroke-width="2"/>`;
+
+function contact(x, y, tag) {
+  const nc = tag.startsWith("/"), name = tag.replace("/", "");
+  const col = nc ? "var(--nc)" : "var(--ink)";
+  return wire(x, y, x + 45, y) +
+    `<line x1="${x+45}" y1="${y-14}" x2="${x+45}" y2="${y+14}" stroke="${col}" stroke-width="3"/>
+    <line x1="${x+65}" y1="${y-14}" x2="${x+65}" y2="${y+14}" stroke="${col}" stroke-width="3"/>
+    ${nc ? `<line x1="${x+41}" y1="${y+14}" x2="${x+69}" y2="${y-14}" stroke="${col}" stroke-width="2"/>` : ""}` +
+    wire(x + 65, y, x + SLOT, y) +
+    `<text x="${x+55}" y="${y-21}" text-anchor="middle" font-size="13" font-weight="600" fill="${col}">${name}</text>
+    <text x="${x+55}" y="${y+30}" text-anchor="middle" font-size="11" fill="#5b6576">${ADDR[name]}</text>`;
+}
+
+function coil(x, y, name) {
+  return wire(x, y, x + 30, y) +
+    `<path d="M${x+38},${y-14} q-10,14 0,28 M${x+62},${y-14} q10,14 0,28" fill="none" stroke="var(--accent)" stroke-width="3"/>` +
+    wire(x + 70, y, x + 90, y) +
+    `<text x="${x+50}" y="${y-21}" text-anchor="middle" font-size="13" font-weight="600" fill="var(--accent)">${name}</text>
+    <text x="${x+50}" y="${y+30}" text-anchor="middle" font-size="11" fill="#5b6576">${ADDR[name]}</text>`;
+}
+
+// Width in contact slots, height in rows: series adds widths, parallel adds heights.
+function size(n) {
+  if (typeof n === "string") return { w: 1, h: 1 };
+  if (Array.isArray(n)) return n.map(size).reduce((a, s) => ({ w: a.w + s.w, h: Math.max(a.h, s.h) }), { w: 0, h: 1 });
+  return n.par.map(size).reduce((a, s) => ({ w: Math.max(a.w, s.w), h: a.h + s.h }), { w: 0, h: 0 });
+}
+
+function draw(n, x, y) {
+  if (typeof n === "string") return contact(x, y, n);
+  if (Array.isArray(n)) {
+    let s = "", cx = x;
+    n.forEach(c => { s += draw(c, cx, y); cx += size(c).w * SLOT; });
+    return s;
+  }
+  const W = size(n).w * SLOT;
+  let s = "", cy = y, lastY = y;
+  n.par.forEach(b => {
+    s += draw(b, x, cy);
+    const bw = size(b).w * SLOT;
+    if (bw < W) s += wire(x + bw, cy, x + W, cy);
+    lastY = cy;
+    cy += size(b).h * ROW;
+  });
+  return s + wire(x, y, x, lastY) + wire(x + W, y, x + W, lastY);
+}
+
+function drawNetwork(net) {
+  const sz = size(net.rung);
+  const coilX = RAIL + sz.w * SLOT, rightRail = coilX + 90;
+  const h = TOP + Math.max(sz.h, net.coils.length) * ROW;
+  let s = `<line x1="${RAIL}" y1="4" x2="${RAIL}" y2="${h-10}" stroke="#1d2430" stroke-width="4"/>
+           <line x1="${rightRail}" y1="4" x2="${rightRail}" y2="${h-10}" stroke="#1d2430" stroke-width="4"/>`;
+  s += draw(net.rung, RAIL, TOP);
+  net.coils.forEach((c, i) => s += coil(coilX, TOP + i * ROW, c));
+  if (net.coils.length > 1) s += wire(coilX, TOP, coilX, TOP + (net.coils.length - 1) * ROW);
+  return `<svg viewBox="0 0 ${rightRail + 10} ${h}" width="${rightRail + 10}" font-family="Segoe UI, sans-serif">${s}</svg>`;
+}
+
+function expr(n, nested) {
+  if (typeof n === "string") return n.startsWith("/") ? "NOT " + n.slice(1) : n;
+  if (Array.isArray(n)) return n.map(c => expr(c, true)).join(" AND ");
+  const e = n.par.map(b => Array.isArray(b) && b.length > 1 && n.par.length > 1 ? `(${expr(b)})` : expr(b, true)).join(" OR ");
+  return nested ? `(${e})` : e;
+}
+
+document.getElementById("networks").innerHTML = NETWORKS.map((n, i) => `
+  <div class="net">
+    <h3><span>Network ${i + 1}</span>${n.title}</h3>
+    <div class="eq">${n.coils.join(", ")} = ${expr(n.rung, false)}</div>
+    ${drawNetwork(n)}
+    <p>${n.text}</p>
+  </div>`).join("");
+</script>
+</body>
+</html>
