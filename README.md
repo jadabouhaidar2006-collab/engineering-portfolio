@@ -15,7 +15,7 @@ the prototype is next. Senior project, team of three.
 
 | Skill | Project |
 |---|---|
-| Find security holes, explain them and fix them | [Web security test](web-security-test/): four vulnerabilities on a Linux server, each with its fix |
+| Find security holes and explain how to fix them | [Web security test](web-security-test/): four vulnerabilities on a Linux server, each with its fix |
 | Write Python tools with automated tests | [Moodle dashboard](balamand-tracker/): collects courses and deadlines, covered by 15 tests |
 | Build and debug a working machine | [Obstacle-avoiding robot](obstacle-robot/): five distance sensors, plus a simulator that runs the real firmware |
 | Design digital hardware | [RISC-V processor](riscv-pipeline/): 25 instructions, passes all seven test programs |
