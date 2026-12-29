@@ -1,0 +1,69 @@
+00c00093  // 0x000: addi  x1, x0, 12
+ffb00113  // 0x004: addi  x2, x0, -5
+002081b3  // 0x008: add   x3, x1, x2
+40208233  // 0x00c: sub   x4, x1, x2
+0020f2b3  // 0x010: and   x5, x1, x2
+0020e333  // 0x014: or    x6, x1, x2
+0020c3b3  // 0x018: xor   x7, x1, x2
+00112433  // 0x01c: slt   x8, x2, x1
+001134b3  // 0x020: sltu  x9, x2, x1
+0070f513  // 0x024: andi  x10, x1, 7
+7000e593  // 0x028: ori   x11, x1, 0x700
+fff0c613  // 0x02c: xori  x12, x1, -1
+00012693  // 0x030: slti  x13, x2, 0
+00d0b713  // 0x034: sltiu x14, x1, 13
+00409793  // 0x038: slli  x15, x1, 4
+12345837  // 0x03c: lui   x16, 0x12345
+67880813  // 0x040: addi  x16, x16, 0x678
+04000893  // 0x044: addi  x17, x0, 64
+0108a023  // 0x048: sw    x16, 0(x17)
+0038a223  // 0x04c: sw    x3, 4(x17)
+0008a903  // 0x050: lw    x18, 0(x17)
+003909b3  // 0x054: add   x19, x18, x3
+0048aa03  // 0x058: lw    x20, 4(x17)
+0148a423  // 0x05c: sw    x20, 8(x17)
+0088aa83  // 0x060: lw    x21, 8(x17)
+00000b13  // 0x064: addi  x22, x0, 0
+08208e63  // 0x068: beq   x1, x2, fail
+001b0b13  // 0x06c: addi  x22, x22, 1
+00108463  // 0x070: beq   x1, x1, b1
+0900006f  // 0x074: jal   x0, fail
+001b0b13  // 0x078: addi  x22, x22, 1
+08109463  // 0x07c: bne   x1, x1, fail
+001b0b13  // 0x080: addi  x22, x22, 1
+00209463  // 0x084: bne   x1, x2, b2
+07c0006f  // 0x088: jal   x0, fail
+001b0b13  // 0x08c: addi  x22, x22, 1
+0620ca63  // 0x090: blt   x1, x2, fail
+001b0b13  // 0x094: addi  x22, x22, 1
+00114463  // 0x098: blt   x2, x1, b3
+0680006f  // 0x09c: jal   x0, fail
+001b0b13  // 0x0a0: addi  x22, x22, 1
+06115063  // 0x0a4: bge   x2, x1, fail
+001b0b13  // 0x0a8: addi  x22, x22, 1
+0020d463  // 0x0ac: bge   x1, x2, b4
+0540006f  // 0x0b0: jal   x0, fail
+001b0b13  // 0x0b4: addi  x22, x22, 1
+04116663  // 0x0b8: bltu  x2, x1, fail
+001b0b13  // 0x0bc: addi  x22, x22, 1
+0020e463  // 0x0c0: bltu  x1, x2, b5
+0400006f  // 0x0c4: jal   x0, fail
+001b0b13  // 0x0c8: addi  x22, x22, 1
+0220fc63  // 0x0cc: bgeu  x1, x2, fail
+001b0b13  // 0x0d0: addi  x22, x22, 1
+00117463  // 0x0d4: bgeu  x2, x1, b6
+02c0006f  // 0x0d8: jal   x0, fail
+001b0b13  // 0x0dc: addi  x22, x22, 1
+00500b93  // 0x0e0: addi  x23, x0, 5
+02800c6f  // 0x0e4: jal   x24, double
+000b8c93  // 0x0e8: addi  x25, x23, 0
+00000d93  // 0x0ec: addi  x27, x0, 0
+00500e13  // 0x0f0: addi  x28, x0, 5
+01cd8db3  // 0x0f4: add   x27, x27, x28
+fffe0e13  // 0x0f8: addi  x28, x28, -1
+fe0e1ce3  // 0x0fc: bne   x28, x0, loop
+0080006f  // 0x100: jal   x0, done
+fff00f93  // 0x104: addi  x31, x0, -1
+0000006f  // 0x108: jal   x0, done
+017b8bb3  // 0x10c: add   x23, x23, x23
+000c0067  // 0x110: jalr  x0, 0(x24)

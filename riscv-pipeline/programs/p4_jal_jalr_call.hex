@@ -1,0 +1,21 @@
+00600513  // 0x000: addi  x10, x0, 6
+028000ef  // 0x004: jal   x1, square
+00050593  // 0x008: addi  x11, x10, 0
+00900513  // 0x00c: addi  x10, x0, 9
+01c000ef  // 0x010: jal   x1, square
+00050613  // 0x014: addi  x12, x10, 0
+00c586b3  // 0x018: add   x13, x11, x12
+04800293  // 0x01c: addi  x5, x0, tail
+000280e7  // 0x020: jalr  x1, 0(x5)
+00170793  // 0x024: addi  x15, x14, 1
+0280006f  // 0x028: jal   x0, done
+00000313  // 0x02c: addi  x6, x0, 0
+00050393  // 0x030: addi  x7, x10, 0
+00a30333  // 0x034: add   x6, x6, x10
+fff38393  // 0x038: addi  x7, x7, -1
+fe039ce3  // 0x03c: bne   x7, x0, sq_lp
+00030513  // 0x040: addi  x10, x6, 0
+00008067  // 0x044: jalr  x0, 0(x1)
+1f400713  // 0x048: addi  x14, x0, 500
+00008067  // 0x04c: jalr  x0, 0(x1)
+0000006f  // 0x050: jal   x0, done
