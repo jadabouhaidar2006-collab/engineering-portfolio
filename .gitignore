@@ -1,0 +1,13 @@
+__pycache__/
+*.pyc
+node_modules/
+# personal course data written by the tracker
+balamand-tracker/app/snapshot.json
+# files the simulators and Quartus generate
+work/
+*.wlf
+transcript
+db/
+incremental_db/
+output_files/
+obstacle-robot/simulator/build/*.elf
